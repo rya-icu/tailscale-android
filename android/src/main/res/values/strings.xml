@@ -29,6 +29,10 @@
     <string name="try_again">Try again</string>
     <string name="cancel">Cancel</string>
 
+<!--    Strings for app filter-->
+    <string name="add_all">Add All</string>
+    <string name="clear_all">Clear All</string>
+
     <!-- Strings for the about screen -->
     <string name="app_name" translatable="false">Tailscale</string>
     <string name="tile_name" translatable="false">Tailscale</string>

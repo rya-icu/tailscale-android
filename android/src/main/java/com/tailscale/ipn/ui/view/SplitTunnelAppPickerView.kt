@@ -3,11 +3,18 @@
 
 package com.tailscale.ipn.ui.view
 
+import androidx.compose.material3.TextField
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.Arrangement
+
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -48,181 +55,241 @@ fun SplitTunnelAppPickerView(
     backToSettings: BackNavigation,
     model: SplitTunnelAppPickerViewModel = viewModel(),
 ) {
-  val installedApps by model.installedApps.collectAsState()
-  val selectedPackageNames by model.selectedPackageNames.collectAsState()
-  val allowSelected by model.allowSelected.collectAsState()
-  val builtInDisallowedPackageNames: List<String> = App.get().builtInDisallowedPackageNames
-  val mdmIncludedPackages by model.mdmIncludedPackages.collectAsState()
-  val mdmExcludedPackages by model.mdmExcludedPackages.collectAsState()
-  val showHeaderMenu by model.showHeaderMenu.collectAsState()
-  val showSwitchDialog by model.showSwitchDialog.collectAsState()
+    val installedApps by model.installedApps.collectAsState()
+    val selectedPackageNames by model.selectedPackageNames.collectAsState()
+    val allowSelected by model.allowSelected.collectAsState()
+    val builtInDisallowedPackageNames: List<String> = App.get().builtInDisallowedPackageNames
+    val mdmIncludedPackages by model.mdmIncludedPackages.collectAsState()
+    val mdmExcludedPackages by model.mdmExcludedPackages.collectAsState()
+    val showHeaderMenu by model.showHeaderMenu.collectAsState()
+    val showSwitchDialog by model.showSwitchDialog.collectAsState()
 
-  if (showSwitchDialog) {
-    SwitchAlertDialog(
-        allowSelected = allowSelected,
-        onConfirm = {
-          model.showSwitchDialog.set(false)
-          model.performSelectionSwitch()
-        },
-        onDismiss = { model.showSwitchDialog.set(false) },
-    )
-  }
+    val searchQuery by model.searchQuery.collectAsState()
+    val filteredApps by model.filteredApps.collectAsState()
 
-  Scaffold(
-      topBar = {
-        Header(
-            titleRes = R.string.split_tunneling,
-            onBack = backToSettings,
-            actions = {
-              Row {
-                FusMenu(viewModel = model, onSwitchClick = { model.showSwitchDialog.set(true) })
-                IconButton(onClick = { model.showHeaderMenu.set(!showHeaderMenu) }) {
-                  Icon(Icons.Default.MoreVert, "menu")
-                }
-              }
+    if (showSwitchDialog) {
+        SwitchAlertDialog(
+            allowSelected = allowSelected,
+            onConfirm = {
+                model.showSwitchDialog.set(false)
+                model.performSelectionSwitch()
             },
+            onDismiss = { model.showSwitchDialog.set(false) },
         )
-      },
-  ) { innerPadding ->
-    LazyColumn(modifier = Modifier.padding(innerPadding)) {
-      if (mdmExcludedPackages.value?.isNotEmpty() == true) {
-        item("mdmExcludedNotice") {
-          ListItem(
-              headlineContent = {
-                Text(stringResource(R.string.certain_apps_are_not_routed_via_tailscale))
-              })
-        }
-      } else if (mdmIncludedPackages.value?.isNotEmpty() == true) {
-        item("mdmIncludedNotice") {
-          ListItem(
-              headlineContent = {
-                Text(stringResource(R.string.only_specific_apps_are_routed_via_tailscale))
-              })
-        }
-      } else {
-        item("header") {
-          ListItem(
-              headlineContent = {
-                Text(
-                    stringResource(
-                        if (allowSelected) R.string.selected_apps_will_access_tailscale
-                        else
-                            R.string
-                                .selected_apps_will_access_the_internet_directly_without_using_tailscale))
-              })
-        }
-        item("resolversHeader") {
-          Lists.SectionDivider(
-              stringResource(
-                  if (allowSelected) R.string.count_included_apps else R.string.count_excluded_apps,
-                  selectedPackageNames.count(),
-              ))
-        }
-        if (installedApps.isEmpty()) {
-          item("spinner") {
-            Box(
-                modifier = Modifier.fillMaxSize().padding(innerPadding),
-                contentAlignment = Alignment.Center,
-            ) {
-              CircularProgressIndicator(
-                  modifier = Modifier.width(64.dp),
-                  color = MaterialTheme.colorScheme.secondary,
-                  trackColor = MaterialTheme.colorScheme.surfaceVariant,
-              )
-            }
-          }
-        } else {
-          items(installedApps, key = { it.packageName }) { app ->
-            ListItem(
-                headlineContent = { Text(app.name, fontWeight = FontWeight.SemiBold) },
-                leadingContent = {
-                  Image(
-                      bitmap =
-                          model.installedAppsManager.packageManager
-                              .getApplicationIcon(app.packageName)
-                              .toBitmap()
-                              .asImageBitmap(),
-                      contentDescription = null,
-                      modifier = Modifier.width(40.dp).height(40.dp),
-                  )
-                },
-                supportingContent = {
-                  Text(
-                      app.packageName,
-                      color = MaterialTheme.colorScheme.secondary,
-                      fontSize = MaterialTheme.typography.bodySmall.fontSize,
-                      letterSpacing = MaterialTheme.typography.bodySmall.letterSpacing,
-                  )
-                },
-                trailingContent = {
-                  Checkbox(
-                      checked = selectedPackageNames.contains(app.packageName),
-                      enabled = !builtInDisallowedPackageNames.contains(app.packageName),
-                      onCheckedChange = { checked ->
-                        if (checked) {
-                          model.select(packageName = app.packageName)
-                        } else {
-                          model.deselect(packageName = app.packageName)
+    }
+
+    Scaffold(
+        topBar = {
+            Header(
+                titleRes = R.string.split_tunneling,
+                onBack = backToSettings,
+                actions = {
+                    Row {
+                        FusMenu(
+                            viewModel = model,
+                            onSwitchClick = { model.showSwitchDialog.set(true) })
+                        IconButton(onClick = { model.showHeaderMenu.set(!showHeaderMenu) }) {
+                            Icon(Icons.Default.MoreVert, "menu")
                         }
-                      },
-                  )
+                    }
                 },
             )
-            Lists.ItemDivider()
-          }
+        },
+    ) { innerPadding ->
+        LazyColumn(modifier = Modifier.padding(innerPadding)) {
+            if (mdmExcludedPackages.value?.isNotEmpty() == true) {
+                item("mdmExcludedNotice") {
+                    ListItem(
+                        headlineContent = {
+                            Text(stringResource(R.string.certain_apps_are_not_routed_via_tailscale))
+                        })
+                }
+            } else if (mdmIncludedPackages.value?.isNotEmpty() == true) {
+                item("mdmIncludedNotice") {
+                    ListItem(
+                        headlineContent = {
+                            Text(stringResource(R.string.only_specific_apps_are_routed_via_tailscale))
+                        })
+                }
+            } else {
+                item("header") {
+                    ListItem(
+                        headlineContent = {
+                            Text(
+                                stringResource(
+                                    if (allowSelected) R.string.selected_apps_will_access_tailscale
+                                    else
+                                        R.string
+                                            .selected_apps_will_access_the_internet_directly_without_using_tailscale
+                                )
+                            )
+                        })
+                }
+
+                item("searchBox") {
+                    TextField(
+                        value = searchQuery,
+                        onValueChange = { model.updateSearchQuery(it) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        placeholder = { Text(stringResource(R.string.search)) },
+                        singleLine = true,
+                        trailingIcon = {
+                            if (searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { model.updateSearchQuery("") }) {
+                                    Icon(Icons.Default.Clear, contentDescription = null)
+                                }
+                            }
+                        }
+                    )
+                }
+
+                item("actionButtons") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = { model.selectAll() },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(stringResource(R.string.add_all))
+                        }
+                        Button(
+                            onClick = { model.deselectAll() },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(stringResource(R.string.clear_all))
+                        }
+                    }
+                }
+
+
+                item("resolversHeader") {
+                    Lists.SectionDivider(
+                        stringResource(
+                            if (allowSelected) R.string.count_included_apps else R.string.count_excluded_apps,
+                            selectedPackageNames.count(),
+                        )
+                    )
+                }
+
+                if (filteredApps.isEmpty()) {
+                    item("spinner") {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(innerPadding),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.width(64.dp),
+                                color = MaterialTheme.colorScheme.secondary,
+                                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                            )
+                        }
+                    }
+                } else {
+                    items(filteredApps, key = { it.packageName }) { app ->
+                        ListItem(
+                            headlineContent = { Text(app.name, fontWeight = FontWeight.SemiBold) },
+                            leadingContent = {
+                                Image(
+                                    bitmap =
+                                        model.installedAppsManager.packageManager
+                                            .getApplicationIcon(app.packageName)
+                                            .toBitmap()
+                                            .asImageBitmap(),
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .width(40.dp)
+                                        .height(40.dp),
+                                )
+                            },
+                            supportingContent = {
+                                Text(
+                                    app.packageName,
+                                    color = MaterialTheme.colorScheme.secondary,
+                                    fontSize = MaterialTheme.typography.bodySmall.fontSize,
+                                    letterSpacing = MaterialTheme.typography.bodySmall.letterSpacing,
+                                )
+                            },
+                            trailingContent = {
+                                Checkbox(
+                                    checked = selectedPackageNames.contains(app.packageName),
+                                    enabled = !builtInDisallowedPackageNames.contains(app.packageName),
+                                    onCheckedChange = { checked ->
+                                        if (checked) {
+                                            model.select(packageName = app.packageName)
+                                        } else {
+                                            model.deselect(packageName = app.packageName)
+                                        }
+                                    },
+                                )
+                            },
+                        )
+                        Lists.ItemDivider()
+                    }
+                }
+            }
         }
-      }
     }
-  }
 }
 
 @Composable
 fun FusMenu(viewModel: SplitTunnelAppPickerViewModel, onSwitchClick: (() -> Unit)) {
-  val expanded by viewModel.showHeaderMenu.collectAsState()
-  val allowSelected by viewModel.allowSelected.collectAsState()
+    val expanded by viewModel.showHeaderMenu.collectAsState()
+    val allowSelected by viewModel.allowSelected.collectAsState()
 
-  DropdownMenu(
-      expanded = expanded,
-      onDismissRequest = { viewModel.showHeaderMenu.set(false) },
-      modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainer),
-  ) {
-    MenuItem(
-        onClick = {
-          viewModel.showHeaderMenu.set(false)
-          onSwitchClick()
-        },
-        text =
-            stringResource(
-                if (allowSelected) R.string.switch_to_select_to_exclude
-                else R.string.switch_to_select_to_include),
-    )
-  }
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = { viewModel.showHeaderMenu.set(false) },
+        modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        MenuItem(
+            onClick = {
+                viewModel.showHeaderMenu.set(false)
+                onSwitchClick()
+            },
+            text =
+                stringResource(
+                    if (allowSelected) R.string.switch_to_select_to_exclude
+                    else R.string.switch_to_select_to_include
+                ),
+        )
+    }
 }
 
 @Composable
 fun SwitchAlertDialog(allowSelected: Boolean, onConfirm: (() -> Unit), onDismiss: (() -> Unit)) {
-  val switchString =
-      stringResource(
-          if (allowSelected) R.string.switch_to_select_to_exclude
-          else R.string.switch_to_select_to_include)
-  val switchDescription =
-      stringResource(
-          if (allowSelected)
-              R.string.selected_apps_will_access_the_internet_directly_without_using_tailscale
-          else R.string.selected_apps_will_access_tailscale)
+    val switchString =
+        stringResource(
+            if (allowSelected) R.string.switch_to_select_to_exclude
+            else R.string.switch_to_select_to_include
+        )
+    val switchDescription =
+        stringResource(
+            if (allowSelected)
+                R.string.selected_apps_will_access_the_internet_directly_without_using_tailscale
+            else R.string.selected_apps_will_access_tailscale
+        )
 
-  AlertDialog(
-      title = { Text(text = "$switchString?") },
-      text = {
-        Text(
-            text =
-                stringResource(R.string.your_current_selection_will_be_cleared) +
-                    "\n$switchDescription")
-      },
-      onDismissRequest = onDismiss,
-      confirmButton = { TextButton(onClick = onConfirm) { Text(text = switchString) } },
-      dismissButton = {
-        TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.cancel)) }
-      },
-  )
+    AlertDialog(
+        title = { Text(text = "$switchString?") },
+        text = {
+            Text(
+                text =
+                    stringResource(R.string.your_current_selection_will_be_cleared) +
+                            "\n$switchDescription"
+            )
+        },
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = onConfirm) { Text(text = switchString) } },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.cancel)) }
+        },
+    )
 }
